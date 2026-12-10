@@ -1,0 +1,248 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+    "config": {
+      "isWizard": true,
+      "basics": {
+        "description": "Deploy ANY.RUN Sandbox analysis for Microsoft Defender for Office 365.",
+        "subscription": {
+          "resourceProviders": [
+            "Microsoft.Web",
+            "Microsoft.Storage",
+            "Microsoft.Logic"
+          ]
+        },
+        "resourceGroup": {
+          "allowExisting": true
+        },
+        "location": {
+          "label": "Region",
+          "toolTip": "Choose a region that supports Azure Functions Flex Consumption.",
+          "resourceTypes": [
+            "Microsoft.Web/sites",
+            "Microsoft.Logic/workflows",
+            "Microsoft.Storage/storageAccounts"
+          ]
+        }
+      }
+    },
+    "basics": [
+      {
+        "name": "instanceName",
+        "type": "Microsoft.Common.TextBox",
+        "label": "Instance name",
+        "defaultValue": "mdo",
+        "toolTip": "Used in the resource names for the connector.",
+        "constraints": {
+          "required": true,
+          "regex": "^[a-z0-9]{1,10}$",
+          "validationMessage": "Use 1–10 lowercase letters or digits."
+        }
+      },
+      {
+        "name": "flexRegions",
+        "type": "Microsoft.Solutions.ArmApiControl",
+        "request": {
+          "method": "GET",
+          "path": "[concat(subscription().id, '/providers/Microsoft.Web/geoRegions?sku=FlexConsumption&api-version=2025-05-01')]"
+        }
+      },
+      {
+        "name": "regionWarning",
+        "type": "Microsoft.Common.InfoBox",
+        "options": {
+          "style": "Error",
+          "text": "Flex Consumption support for this region has not been confirmed. Wait for the list to load or choose another region."
+        },
+        "visible": "[not(contains(map(coalesce(basics('flexRegions').value, parse('[]')), (region) => toLower(replace(region.name, ' ', ''))), toLower(replace(location(), ' ', ''))))]"
+      }
+    ],
+    "steps": [
+      {
+        "name": "credentials",
+        "label": "Connections",
+        "elements": [
+          {
+            "name": "entraRequirements",
+            "type": "Microsoft.Common.InfoBox",
+            "options": {
+              "style": "Info",
+              "text": "The default setup requires four application permissions. In Microsoft Graph, add SecurityAlert.ReadWrite.All, Mail.Read, and SecurityIncident.ReadWrite.All. In WindowsDefenderATP, add Ti.ReadWrite.All for the default Audit action. To retrieve URLs from Defender analyzed emails, also add SecurityAnalyzedMessage.Read.All in Microsoft Graph. Grant admin consent in the Microsoft Entra app registration.",
+              "uri": "https://github.com/anyrun-integrations/anyrun-integration-microsoft/blob/add-mdo-connector/Microsoft%20Defender%20for%20Office/azure-app/README.md#application-permissions"
+            },
+            "visible": true
+          },
+          {
+            "name": "clientId",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Application (client) ID",
+            "toolTip": "Client ID of an existing Entra application in this subscription's tenant.",
+            "constraints": {
+              "required": true,
+              "regex": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+              "validationMessage": "Enter the application ID as a GUID."
+            }
+          },
+          {
+            "name": "clientSecret",
+            "type": "Microsoft.Common.PasswordBox",
+            "label": {
+              "password": "Client secret",
+              "confirmPassword": "Confirm client secret"
+            },
+            "toolTip": "Copy the Value from Certificates & secrets in the Entra app registration.",
+            "constraints": {
+              "required": true
+            },
+            "options": {
+              "hideConfirmation": false
+            }
+          },
+          {
+            "name": "anyrunApiKey",
+            "type": "Microsoft.Common.PasswordBox",
+            "label": {
+              "password": "ANY.RUN Sandbox API key",
+              "confirmPassword": "Confirm ANY.RUN Sandbox API key"
+            },
+            "toolTip": "Enter your ANY.RUN Sandbox API key.",
+            "constraints": {
+              "required": true
+            },
+            "options": {
+              "hideConfirmation": false
+            }
+          },
+          {
+            "name": "defenderIndicatorAction",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Indicator action",
+            "defaultValue": "Audit (alert on match)",
+            "toolTip": "Audit and Block require Defender for Endpoint and the WindowsDefenderATP Ti.ReadWrite.All application permission.",
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Audit (alert on match)",
+                  "value": "Audit"
+                },
+                {
+                  "label": "Block",
+                  "value": "Block"
+                },
+                {
+                  "label": "Do not import IOCs",
+                  "value": "Disabled"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "analysis",
+        "label": "MDO settings",
+        "elements": [
+          {
+            "name": "triggerMode",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Trigger mode",
+            "defaultValue": "Alerts (automatic)",
+            "toolTip": "Process new Defender alerts automatically or wait for analyst commands in comments.",
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Alerts (automatic)",
+                  "value": "alerts"
+                },
+                {
+                  "label": "Comment (manual)",
+                  "value": "comment"
+                }
+              ]
+            }
+          },
+          {
+            "name": "targets",
+            "type": "Microsoft.Common.Section",
+            "label": "Analysis targets",
+            "elements": [
+              {
+                "name": "email",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Complete email (.eml)",
+                "defaultValue": true,
+                "toolTip": "Clear this option to select URLs or attachments."
+              },
+              {
+                "name": "urls",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "URLs",
+                "defaultValue": false,
+                "visible": "[not(equals(steps('analysis').targets.email, true))]",
+                "toolTip": "Analyze URLs found in Defender alert evidence and analyzed email."
+              },
+              {
+                "name": "attachments",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Attachments",
+                "defaultValue": false,
+                "visible": "[not(equals(steps('analysis').targets.email, true))]",
+                "toolTip": "Send the email's file attachments to ANY.RUN as separate objects."
+              },
+              {
+                "name": "targetDefault",
+                "type": "Microsoft.Common.InfoBox",
+                "options": {
+                  "style": "Info",
+                  "text": "The complete email is analyzed when no targets are selected."
+                },
+                "visible": "[not(or(equals(steps('analysis').targets.email, true), equals(steps('analysis').targets.urls, true), equals(steps('analysis').targets.attachments, true)))]"
+              }
+            ]
+          },
+          {
+            "name": "alertPollInterval",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Poll interval (minutes)",
+            "defaultValue": "5",
+            "visible": "[not(equals(steps('analysis').triggerMode, 'comment'))]",
+            "toolTip": "Check for new alerts or comments every 1 to 60 minutes.",
+            "constraints": {
+              "required": false,
+              "regex": "^(?:[1-9]|[1-5][0-9]|60)?$",
+              "validationMessage": "Enter a whole number from 1 to 60."
+            }
+          },
+          {
+            "name": "commentPollInterval",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Poll interval (minutes)",
+            "defaultValue": "1",
+            "visible": "[equals(steps('analysis').triggerMode, 'comment')]",
+            "toolTip": "Check for new alerts or comments every 1 to 60 minutes.",
+            "constraints": {
+              "required": false,
+              "regex": "^(?:[1-9]|[1-5][0-9]|60)?$",
+              "validationMessage": "Enter a whole number from 1 to 60."
+            }
+          }
+        ]
+      }
+    ],
+    "outputs": {
+      "location": "[location()]",
+      "instanceName": "[basics('instanceName')]",
+      "clientId": "[steps('credentials').clientId]",
+      "clientSecret": "[steps('credentials').clientSecret]",
+      "anyrunApiKey": "[steps('credentials').anyrunApiKey]",
+      "defenderIndicatorAction": "[steps('credentials').defenderIndicatorAction]",
+      "triggerMode": "[steps('analysis').triggerMode]",
+      "analysisTarget": "[if(equals(steps('analysis').targets.email, true), 'email', if(equals(steps('analysis').targets.urls, true), if(equals(steps('analysis').targets.attachments, true), 'urlsAndAttachments', 'urls'), if(equals(steps('analysis').targets.attachments, true), 'attachments', 'email')))]",
+      "pollIntervalMinutes": "[int(if(empty(coalesce(if(equals(steps('analysis').triggerMode, 'comment'), steps('analysis').commentPollInterval, steps('analysis').alertPollInterval), '')), if(equals(steps('analysis').triggerMode, 'comment'), '1', '5'), if(equals(steps('analysis').triggerMode, 'comment'), steps('analysis').commentPollInterval, steps('analysis').alertPollInterval)))]"
+    }
+  }
+}
