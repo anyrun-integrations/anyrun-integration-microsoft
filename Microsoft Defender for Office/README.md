@@ -2,9 +2,29 @@
 
 The connector analyzes emails, attachments, and links from Microsoft Defender for Office 365 (MDO) alerts in ANY.RUN Sandbox.
 
-## Get started
+## Installation
 
-Follow the [Azure deployment guide](azure-app/README.md). In the deployment wizard, choose a trigger mode and the objects to analyze. The default is **Alerts (automatic)** with full email analysis.
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fanyrun-integrations%2Fanyrun-integration-microsoft%2Fadd-mdo-connector%2FMicrosoft%2520Defender%2520for%2520Office%2Fazure-app%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fanyrun-integrations%2Fanyrun-integration-microsoft%2Fadd-mdo-connector%2FMicrosoft%2520Defender%2520for%2520Office%2Fazure-app%2FcreateUiDefinition.json)
+
+The button opens the same [deployment wizard](azure-app/createUiDefinition.json) as the Marketplace package. In the deployment wizard, choose a trigger mode and the objects to analyze. The default is **Alerts (automatic)** with full email analysis.
+
+### Before deploying
+
+- Choose a region that supports [Azure Functions Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-how-to#view-currently-supported-regions).
+- Use an Azure account that can deploy resources to the target resource group. [Azure deployment permissions](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-to-azure-button#required-permissions)
+- Use a Microsoft Entra app registration in the subscription's tenant. Have its application (client) ID, client secret **Value**, and your ANY.RUN Sandbox API key ready.
+
+#### Application permissions
+
+In the Entra app registration, open **API permissions → Add a permission**, select the API in the table, and add the listed **Application permissions**. Then select **Grant admin consent**.
+
+| API | Application permission | Used for |
+| --- | --- | --- |
+| Microsoft Graph | `SecurityAlert.ReadWrite.All` | Read MDO alerts, evidence, and analyst comments. Post results to alerts and reopen resolved alerts based on the Sandbox verdict. [Create alert comment](https://learn.microsoft.com/en-us/graph/api/security-alert-post-comments?view=graph-rest-1.0) · [Update alert](https://learn.microsoft.com/en-us/graph/api/security-alert-update?view=graph-rest-1.0) |
+| Microsoft Graph | `Mail.Read` | Find the message in the recipient's Exchange Online mailbox and download its full `.eml` or individual file attachments. [Get message MIME](https://learn.microsoft.com/en-us/graph/api/message-get?view=graph-rest-1.0) · [Get attachment](https://learn.microsoft.com/en-us/graph/api/attachment-get?view=graph-rest-1.0) |
+| Microsoft Graph | `SecurityAnalyzedMessage.Read.All` | Find the Defender analyzed email record and retrieve its URLs. [List analyzed emails](https://learn.microsoft.com/en-us/graph/api/security-collaborationroot-list-analyzedemails?view=graph-rest-1.0) · [Get analyzed email URLs](https://learn.microsoft.com/en-us/graph/api/security-analyzedemail-get?view=graph-rest-1.0) |
+| Microsoft Graph | `SecurityIncident.ReadWrite.All` | Read the related incident, post an analysis comment, or update its verdict tag. [Create incident comment](https://learn.microsoft.com/en-us/graph/api/security-incident-post-comments?view=graph-rest-1.0) · [Update incident](https://learn.microsoft.com/en-us/graph/api/security-incident-update?view=graph-rest-1.0) |
+| WindowsDefenderATP | `Ti.ReadWrite.All` | Import IOCs into Defender for Endpoint. [Import indicators](https://learn.microsoft.com/en-us/defender-endpoint/api/import-ti-indicators) |
 
 ## How it works
 
@@ -17,9 +37,15 @@ Follow the [Azure deployment guide](azure-app/README.md). In the deployment wiza
 - **Defender incident.** The connector can post the analysis summary and add an ANY.RUN verdict tag to the linked incident.
 - **Defender for Endpoint.** Select **Audit** or **Block** during setup to import suspicious and malicious SHA-256 hashes, IP addresses, domains, and URLs into **Settings → Endpoints → Indicators**.
 
+![ANY.RUN verdict and report link in an MDO alert](images/defender-alert-results.png)
+
+![ANY.RUN analysis summary and verdict tag in a Defender incident](images/defender-incident-results.png)
+
 ## Change your settings
 
 Open the connector's Logic App in Azure Portal. In **Designer**, edit **MDO source and object settings** or **MDO alert filters**, select **Save**, then **Run**. In the latest run, check that **Save configuration** succeeded. The connector uses the updated settings on its next polling pass. If you switch trigger modes in Designer, set the polling interval separately.
+
+![Trigger mode and analysis targets in the Logic App Designer](images/logic-app-settings.png)
 
 ## MDO settings
 

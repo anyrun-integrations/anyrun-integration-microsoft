@@ -69,8 +69,8 @@
             "type": "Microsoft.Common.InfoBox",
             "options": {
               "style": "Info",
-              "text": "The default setup requires four application permissions. In Microsoft Graph, add SecurityAlert.ReadWrite.All, Mail.Read, and SecurityIncident.ReadWrite.All. In WindowsDefenderATP, add Ti.ReadWrite.All for the default Audit action. To retrieve URLs from Defender analyzed emails, also add SecurityAnalyzedMessage.Read.All in Microsoft Graph. Grant admin consent in the Microsoft Entra app registration.",
-              "uri": "https://github.com/anyrun-integrations/anyrun-integration-microsoft/blob/add-mdo-connector/Microsoft%20Defender%20for%20Office/azure-app/README.md#application-permissions"
+              "text": "In Microsoft Graph, add the application permissions SecurityAlert.ReadWrite.All, Mail.Read, and SecurityIncident.ReadWrite.All. For Audit or Block, add Ti.ReadWrite.All in WindowsDefenderATP. Grant admin consent.",
+              "uri": "https://github.com/anyrun-integrations/anyrun-integration-microsoft/blob/add-mdo-connector/Microsoft%20Defender%20for%20Office/README.md#application-permissions"
             },
             "visible": true
           },
@@ -113,6 +113,26 @@
             },
             "options": {
               "hideConfirmation": false
+            }
+          },
+          {
+            "name": "anyrunBaseDomain",
+            "type": "Microsoft.Common.DropDown",
+            "label": "ANY.RUN Base domain",
+            "defaultValue": "any.run",
+            "toolTip": "Select the domain for your ANY.RUN Sandbox account.",
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "any.run",
+                  "value": "any.run"
+                },
+                {
+                  "label": "anyrun.us",
+                  "value": "anyrun.us"
+                }
+              ]
             }
           },
           {
@@ -183,7 +203,7 @@
                 "label": "URLs",
                 "defaultValue": false,
                 "visible": "[not(equals(steps('analysis').targets.email, true))]",
-                "toolTip": "Analyze URLs found in Defender alert evidence and analyzed email."
+                "toolTip": "Analyze URLs from alert evidence. To also retrieve URLs from analyzed email records, grant SecurityAnalyzedMessage.Read.All in Microsoft Graph."
               },
               {
                 "name": "attachments",
@@ -239,6 +259,7 @@
       "clientId": "[steps('credentials').clientId]",
       "clientSecret": "[steps('credentials').clientSecret]",
       "anyrunApiKey": "[steps('credentials').anyrunApiKey]",
+      "anyrunBaseDomain": "[steps('credentials').anyrunBaseDomain]",
       "defenderIndicatorAction": "[steps('credentials').defenderIndicatorAction]",
       "triggerMode": "[steps('analysis').triggerMode]",
       "analysisTarget": "[if(equals(steps('analysis').targets.email, true), 'email', if(equals(steps('analysis').targets.urls, true), if(equals(steps('analysis').targets.attachments, true), 'urlsAndAttachments', 'urls'), if(equals(steps('analysis').targets.attachments, true), 'attachments', 'email')))]",
