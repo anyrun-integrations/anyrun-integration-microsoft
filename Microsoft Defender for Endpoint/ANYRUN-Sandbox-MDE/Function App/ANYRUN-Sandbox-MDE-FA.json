@@ -119,13 +119,6 @@
         "description": "Automatic: process new alerts. Comment: analyze evidence selected in alert comments. Both: enable both paths; each new comment is a separate analysis request, including evidence already analyzed automatically."
       }
     },
-    "commentAllowedAuthors": {
-      "type": "string",
-      "defaultValue": "*",
-      "metadata": {
-        "description": "* permits all identified comment authors. Alternatively use comma-separated exact UPNs. Allowed authors can request application-privileged Live Response collection of alert evidence."
-      }
-    },
     "commentStartAt": {
       "type": "string",
       "defaultValue": "[utcNow('yyyy-MM-ddTHH:mm:ssZ')]",
@@ -150,7 +143,7 @@
     "jobStatusContainerName": "anyrun-job-status",
     "storageBlobDataContributorRoleId": "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
     "wdatpApiId": "[subscriptionResourceId('Microsoft.Web/locations/managedApis', parameters('location'), 'wdatp')]",
-    "functionPackageUri": "[uri(parameters('_artifactsLocation'), concat('ANYRUN-Sandbox-MDE-FA.zip', parameters('_artifactsLocationSasToken')))]",
+    "functionPackageUri": "[uri(replace(parameters('_artifactsLocation'), ' ', '%20'), concat('ANYRUN-Sandbox-MDE-FA.zip', parameters('_artifactsLocationSasToken')))]",
     "resourceTags": {
       "Vendor": "ANY.RUN",
       "Solution": "ANY.RUN Sandbox for Microsoft Defender for Endpoint",
@@ -482,7 +475,7 @@
             },
             {
               "name": "ANYRUN_COMMENT_ALLOWED_AUTHORS",
-              "value": "[parameters('commentAllowedAuthors')]"
+              "value": "*"
             },
             {
               "name": "ANYRUN_COMMENT_START_AT",

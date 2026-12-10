@@ -160,12 +160,10 @@ this adds a GET on fresh starts/results within the Microsoft API quota. It does 
 IOC comments, original Logic App definition and analysis behavior. In Comment mode,
 the short presentation applies to the selected-evidence path.
 
-All identified authors are permitted by default (`commentAllowedAuthors=*`).
-Exact UPNs can be supplied as a comma-separated list.
-This is application-privileged file collection, not delegated Live Response as
-the commenter. AV collection can restore quarantined files and temporarily add
-an exclusion, using the unchanged supplied collection scripts. Restrict authors
-for customers who do not want every commenter to have this capability.
+Commands are accepted automatically from every identified comment author.
+There is no author-selection setting in the deployment wizard. File collection
+uses the application's Live Response privileges. AV collection can restore
+quarantined files and temporarily add an exclusion using the collection scripts.
 
 ## Where the customer sees the request in Azure Logic Apps
 

@@ -97,34 +97,12 @@
             }
           },
           {
-            "name": "authors",
-            "type": "Microsoft.Common.TextBox",
-            "label": "Allowed comment authors",
-            "defaultValue": "*",
-            "visible": "[not(equals(steps('launch').mode, 'Automatic'))]",
-            "toolTip": "* allows every identified author. Otherwise enter comma-separated exact UPNs.",
-            "constraints": {
-              "required": true,
-              "regex": "^(\\*|[^\\s*,]+(?:\\s*,\\s*[^\\s*,]+)*)$",
-              "validationMessage": "Use * by itself, or comma-separated exact UPNs without wildcards."
-            }
-          },
-          {
             "name": "commands",
             "type": "Microsoft.Common.InfoBox",
             "visible": "[not(equals(steps('launch').mode, 'Automatic'))]",
             "options": {
               "style": "Info",
               "text": "In a New/InProgress MDE AV/EDR alert add ANYRUN invoice.exe, ANYRUN <full path>, ANYRUN <SHA-256> or ANYRUN <URL>. Only current alert File/Url evidence is accepted. ANYRUN LIST is optional. Polling runs once a minute."
-            }
-          },
-          {
-            "name": "privileges",
-            "type": "Microsoft.Common.InfoBox",
-            "visible": "[not(equals(steps('launch').mode, 'Automatic'))]",
-            "options": {
-              "style": "Warning",
-              "text": "Allowed authors can request file collection using the application Live Response privileges. Antivirus file collection may restore quarantined evidence and temporarily add an exclusion, as in the automatic connector. With *, every identified comment author has this ability."
             }
           },
           {
@@ -372,8 +350,7 @@
       "configureEvidenceLifecyclePolicy": "[steps('storage').lifecycle]",
       "logAnalyticsWorkspaceResourceId": "[if(equals(steps('storage').workspaceMode, 'existing'), steps('storage').workspace.id, '')]",
       "instanceName": "[basics('instanceName')]",
-      "launchMode": "[steps('launch').mode]",
-      "commentAllowedAuthors": "[if(equals(steps('launch').mode, 'Automatic'), '*', steps('launch').authors)]"
+      "launchMode": "[steps('launch').mode]"
     }
   }
 }
