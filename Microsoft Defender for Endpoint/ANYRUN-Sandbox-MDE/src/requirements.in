@@ -4,3 +4,4 @@ azure-storage-file-share==12.26.0
 azure-storage-blob==12.30.0
 requests-toolbelt==1.0.0
 anyrun-sdk==1.14.19
+azure-storage-queue==12.17.0

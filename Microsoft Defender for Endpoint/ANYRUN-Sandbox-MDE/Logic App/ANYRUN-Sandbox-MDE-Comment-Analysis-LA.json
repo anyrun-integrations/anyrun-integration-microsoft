@@ -1,0 +1,506 @@
+{
+  "type": "Microsoft.Logic/workflows",
+  "apiVersion": "2019-05-01",
+  "name": "[variables('commentAnalysisLogicAppName')]",
+  "location": "[parameters('location')]",
+  "tags": "[variables('resourceTags')]",
+  "dependsOn": [
+    "[resourceId('Microsoft.Web/sites/extensions', variables('functionAppName'), 'onedeploy')]"
+  ],
+  "properties": {
+    "state": "[if(variables('commentsEnabled'), 'Enabled', 'Disabled')]",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "0.5.4.0",
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "job_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9-]{36}$"
+                }
+              },
+              "required": [
+                "job_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "actions": {
+        "ANY.RUN_general_analysis_options": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "opt_timeout",
+                "type": "integer",
+                "value": 240
+              },
+              {
+                "name": "opt_network_connect",
+                "type": "boolean",
+                "value": true
+              },
+              {
+                "name": "opt_network_fakenet",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "opt_network_tor",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "opt_network_geo",
+                "type": "string",
+                "value": "fastest"
+              },
+              {
+                "name": "opt_network_mitm",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "opt_network_residential_proxy",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "opt_network_residential_proxy_geo",
+                "type": "string",
+                "value": "fastest"
+              },
+              {
+                "name": "opt_privacy_type",
+                "type": "string",
+                "value": "[parameters('analysisPrivacyType')]"
+              },
+              {
+                "name": "obj_ext_extension",
+                "type": "boolean",
+                "value": true
+              },
+              {
+                "name": "env_locale",
+                "type": "string",
+                "value": "en-US"
+              }
+            ]
+          }
+        },
+        "ANY.RUN_Windows_analysis_options": {
+          "runAfter": {
+            "ANY.RUN_general_analysis_options": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "windows_env_version",
+                "type": "string",
+                "value": "10"
+              },
+              {
+                "name": "windows_env_bitness",
+                "type": "integer",
+                "value": 64
+              },
+              {
+                "name": "windows_env_type",
+                "type": "string",
+                "value": "complete"
+              },
+              {
+                "name": "windows_obj_ext_startfolder",
+                "type": "string",
+                "value": "temp"
+              },
+              {
+                "name": "windows_obj_ext_cmd",
+                "type": "string"
+              },
+              {
+                "name": "windows_obj_force_elevation",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "windows_obj_ext_browser",
+                "type": "string",
+                "value": "Microsoft Edge"
+              }
+            ]
+          }
+        },
+        "ANY.RUN_Linux_analysis_options": {
+          "runAfter": {
+            "ANY.RUN_Windows_analysis_options": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "linux_env_os",
+                "type": "string",
+                "value": "ubuntu"
+              },
+              {
+                "name": "linux_obj_ext_startfolder",
+                "type": "string",
+                "value": "temp"
+              },
+              {
+                "name": "linux_obj_ext_cmd",
+                "type": "string"
+              },
+              {
+                "name": "linux_run_as_root",
+                "type": "boolean",
+                "value": true
+              },
+              {
+                "name": "linux_obj_ext_browser",
+                "type": "string",
+                "value": "Google Chrome"
+              }
+            ]
+          }
+        },
+        "Dispatch_saved_comment_request": {
+          "type": "Function",
+          "inputs": {
+            "function": {
+              "id": "[resourceId('Microsoft.Web/sites/functions', variables('functionAppName'), 'ANYRUN-Sandbox-MDE-Manual')]"
+            },
+            "body": {
+              "job_id": "@triggerBody()?['job_id']",
+              "profiles": {
+                "windows": {
+                  "opt_network_connect": "@variables('opt_network_connect')",
+                  "opt_network_fakenet": "@variables('opt_network_fakenet')",
+                  "opt_network_tor": "@variables('opt_network_tor')",
+                  "opt_network_geo": "@variables('opt_network_geo')",
+                  "opt_network_mitm": "@variables('opt_network_mitm')",
+                  "opt_network_residential_proxy": "@variables('opt_network_residential_proxy')",
+                  "opt_network_residential_proxy_geo": "@variables('opt_network_residential_proxy_geo')",
+                  "opt_privacy_type": "@variables('opt_privacy_type')",
+                  "opt_timeout": "@variables('opt_timeout')",
+                  "env_version": "@variables('windows_env_version')",
+                  "env_bitness": "@variables('windows_env_bitness')",
+                  "env_type": "@variables('windows_env_type')",
+                  "env_locale": "@variables('env_locale')",
+                  "obj_ext_extension": "@variables('obj_ext_extension')",
+                  "obj_ext_startfolder": "@variables('windows_obj_ext_startfolder')",
+                  "obj_ext_cmd": "@variables('windows_obj_ext_cmd')",
+                  "obj_force_elevation": "@variables('windows_obj_force_elevation')",
+                  "obj_ext_browser": "@variables('windows_obj_ext_browser')"
+                },
+                "linux": {
+                  "opt_network_connect": "@variables('opt_network_connect')",
+                  "opt_network_fakenet": "@variables('opt_network_fakenet')",
+                  "opt_network_tor": "@variables('opt_network_tor')",
+                  "opt_network_geo": "@variables('opt_network_geo')",
+                  "opt_network_mitm": "@variables('opt_network_mitm')",
+                  "opt_network_residential_proxy": "@variables('opt_network_residential_proxy')",
+                  "opt_network_residential_proxy_geo": "@variables('opt_network_residential_proxy_geo')",
+                  "opt_privacy_type": "@variables('opt_privacy_type')",
+                  "opt_timeout": "@variables('opt_timeout')",
+                  "env_os": "@variables('linux_env_os')",
+                  "env_locale": "@variables('env_locale')",
+                  "obj_ext_startfolder": "@variables('linux_obj_ext_startfolder')",
+                  "obj_ext_cmd": "@variables('linux_obj_ext_cmd')",
+                  "obj_ext_extension": "@variables('obj_ext_extension')",
+                  "run_as_root": "@variables('linux_run_as_root')",
+                  "obj_ext_browser": "@variables('linux_obj_ext_browser')"
+                }
+              },
+              "workflow_run": {
+                "workflow_id": "@workflow().id",
+                "run_name": "@workflow().run.name"
+              }
+            },
+            "retryPolicy": {
+              "type": "fixed",
+              "count": 2,
+              "interval": "PT5S"
+            }
+          },
+          "operationOptions": "DisableAsyncPattern",
+          "runAfter": {
+            "ANY.RUN_Linux_analysis_options": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Respond_to_discovery_without_waiting_for_analysis": {
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": "@body('Dispatch_saved_comment_request')"
+          },
+          "runAfter": {
+            "Dispatch_saved_comment_request": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Selected_evidence_and_request": {
+          "type": "Compose",
+          "inputs": "@body('Dispatch_saved_comment_request')",
+          "runAfter": {
+            "Respond_to_discovery_without_waiting_for_analysis": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_ANYRUN_job_tracking": {
+          "runAfter": {
+            "Selected_evidence_and_request": [
+              "Succeeded"
+            ]
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "anyrun_job_id",
+                "type": "string",
+                "value": "@body('Dispatch_saved_comment_request')?['job_id']"
+              },
+              {
+                "name": "anyrun_job_status",
+                "type": "object",
+                "value": {
+                  "state": "not_started",
+                  "stage": "not_started"
+                }
+              }
+            ]
+          }
+        },
+        "Wait_until_evidence_is_submitted_to_ANYRUN": {
+          "actions": {
+            "Delay_before_submission_status_check": {
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 15,
+                  "unit": "Second"
+                }
+              }
+            },
+            "Get_ANYRUN_submission_status": {
+              "runAfter": {
+                "Delay_before_submission_status_check": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Function",
+              "inputs": {
+                "body": {
+                  "job_id": "@variables('anyrun_job_id')"
+                },
+                "function": {
+                  "id": "[resourceId('Microsoft.Web/sites/functions', variables('functionAppName'), 'ANYRUN-Sandbox-MDE-Status')]"
+                },
+                "retryPolicy": {
+                  "type": "fixed",
+                  "count": 3,
+                  "interval": "PT5S"
+                }
+              }
+            },
+            "Set_ANYRUN_submission_status": {
+              "runAfter": {
+                "Get_ANYRUN_submission_status": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "anyrun_job_status",
+                "value": "@body('Get_ANYRUN_submission_status')"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_ANYRUN_job_tracking": [
+              "Succeeded"
+            ]
+          },
+          "expression": "@or(equals(variables('anyrun_job_status')?['state'], 'submitted_to_anyrun'), equals(variables('anyrun_job_status')?['state'], 'waiting_for_verdict'), equals(variables('anyrun_job_status')?['state'], 'analysis_completed'), equals(variables('anyrun_job_status')?['state'], 'completed'), equals(variables('anyrun_job_status')?['state'], 'failed'))",
+          "limit": {
+            "count": 480,
+            "timeout": "PT2H"
+          },
+          "operationOptions": "FailWhenLimitsReached",
+          "type": "Until"
+        },
+        "Fail_if_ANYRUN_job_failed_before_submission": {
+          "actions": {
+            "Terminate_failed_ANYRUN_submission": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "ANYRUNSubmissionFailed",
+                  "message": "@coalesce(variables('anyrun_job_status')?['error'], 'ANY.RUN job failed before evidence submission.')"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Wait_until_evidence_is_submitted_to_ANYRUN": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@variables('anyrun_job_status')?['state']",
+                  "failed"
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        },
+        "Evidence_submitted_to_ANYRUN": {
+          "runAfter": {
+            "Fail_if_ANYRUN_job_failed_before_submission": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": {
+            "job_id": "@variables('anyrun_job_id')",
+            "state": "@variables('anyrun_job_status')?['state']",
+            "evidence_type": "@variables('anyrun_job_status')?['latest_analysis']?['analysis_type']",
+            "evidence": "@variables('anyrun_job_status')?['latest_analysis']?['evidence']",
+            "sha256": "@variables('anyrun_job_status')?['latest_analysis']?['sha256']",
+            "task_uuid": "@variables('anyrun_job_status')?['latest_analysis']?['task_uuid']",
+            "task_url": "@variables('anyrun_job_status')?['latest_analysis']?['task_url']"
+          }
+        },
+        "Wait_until_ANYRUN_verdict_is_available": {
+          "actions": {
+            "Delay_before_verdict_status_check": {
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 30,
+                  "unit": "Second"
+                }
+              }
+            },
+            "Get_ANYRUN_verdict_status": {
+              "runAfter": {
+                "Delay_before_verdict_status_check": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Function",
+              "inputs": {
+                "body": {
+                  "job_id": "@variables('anyrun_job_id')"
+                },
+                "function": {
+                  "id": "[resourceId('Microsoft.Web/sites/functions', variables('functionAppName'), 'ANYRUN-Sandbox-MDE-Status')]"
+                },
+                "retryPolicy": {
+                  "type": "fixed",
+                  "count": 3,
+                  "interval": "PT5S"
+                }
+              }
+            },
+            "Set_ANYRUN_verdict_status": {
+              "runAfter": {
+                "Get_ANYRUN_verdict_status": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "anyrun_job_status",
+                "value": "@body('Get_ANYRUN_verdict_status')"
+              }
+            }
+          },
+          "runAfter": {
+            "Evidence_submitted_to_ANYRUN": [
+              "Succeeded"
+            ]
+          },
+          "expression": "@or(equals(variables('anyrun_job_status')?['state'], 'completed'), equals(variables('anyrun_job_status')?['state'], 'failed'))",
+          "limit": {
+            "count": 240,
+            "timeout": "PT2H"
+          },
+          "operationOptions": "FailWhenLimitsReached",
+          "type": "Until"
+        },
+        "Fail_if_ANYRUN_analysis_failed": {
+          "actions": {
+            "Terminate_failed_ANYRUN_analysis": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "ANYRUNAnalysisFailed",
+                  "message": "@coalesce(variables('anyrun_job_status')?['error'], 'ANY.RUN analysis failed.')"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Wait_until_ANYRUN_verdict_is_available": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@variables('anyrun_job_status')?['state']",
+                  "failed"
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        },
+        "ANYRUN_verdict_received": {
+          "runAfter": {
+            "Fail_if_ANYRUN_analysis_failed": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": {
+            "job_id": "@variables('anyrun_job_id')",
+            "state": "@variables('anyrun_job_status')?['state']",
+            "analysis_count": "@variables('anyrun_job_status')?['analysis_count']",
+            "analyses": "@variables('anyrun_job_status')?['analyses']",
+            "completed_at": "@variables('anyrun_job_status')?['completed_at']"
+          }
+        }
+      }
+    }
+  }
+}
