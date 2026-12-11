@@ -1,4 +1,4 @@
-"""Compact presentation for explicit comment requests; automatic clients stay intact."""
+"""Shared Defender comment formatting with replay reconciliation for manual requests."""
 from __future__ import annotations
 
 import base64
@@ -32,13 +32,13 @@ def post_once(client, alert_id, text, identity, *, legacy_texts=()):
         old = item.get('comment') or ''
         if marker in old or identity in old or old in legacy_texts:
             return
-    response = client._make_request('PATCH', url=url, data=json.dumps({'comment': text + '\n' + marker}))
+    response = client._make_request('PATCH', url=url, data=json.dumps({'comment': text + '\n\n' + marker}))
     if response.status_code >= 300:
         client._throw_error('Failed to update alert comment.', response)
 
 
 class ManualCommentView:
-    """Forward collection/IOC operations unchanged, format only manual notifications."""
+    """Use the common analysis templates and forward collection/IOC operations."""
     def __init__(self, client, job_id):
         self._client, self._job_id = client, job_id
 
@@ -54,18 +54,20 @@ class ManualCommentView:
         self._client.deduplicate_comments = value
 
     def add_task_reference_comment(self, alert_id, evidence, task_uuid=None):
-        text = f'ANY.RUN: Analysis started — {short_label(evidence)}.\nhttps://app.any.run/tasks/{task_uuid}'
+        text = generate_task_uuid_comment(evidence, task_uuid)
+        previous = f'ANY.RUN: Analysis started — {short_label(evidence)}.\nhttps://app.any.run/tasks/{task_uuid}'
         post_once(self._client, alert_id, text, f'{self._job_id}:{task_uuid}:started',
-                  legacy_texts=(generate_task_uuid_comment(evidence, task_uuid),))
+                  legacy_texts=(text, previous))
 
     def add_summary_comment(self, alert_id, evidence, analysis_verdict, report, indicators_imported=True):
         analysis = report.get('data', {}).get('analysis', {})
         score = analysis.get('scores', {}).get('verdict', {}).get('score')
         url = analysis.get('permanentUrl')
-        text = f'ANY.RUN: {analysis_verdict} · Score: {score} — {short_label(evidence)}.\n{url}'
+        text = generate_analysis_summary_comment(
+            evidence, analysis_verdict, score, url, indicators_imported=indicators_imported)
+        previous = f'ANY.RUN: {analysis_verdict} · Score: {score} — {short_label(evidence)}.\n{url}'
         if not indicators_imported:
-            text += '\nIOC import disabled.'
+            previous += '\nIOC import disabled.'
         # Use the immutable task URL, also available when resuming saved analyses.
         post_once(self._client, alert_id, text, f'{self._job_id}:{url}:result',
-                  legacy_texts=(generate_analysis_summary_comment(
-                      evidence, analysis_verdict, score, url, indicators_imported=indicators_imported),))
+                  legacy_texts=(text, previous))

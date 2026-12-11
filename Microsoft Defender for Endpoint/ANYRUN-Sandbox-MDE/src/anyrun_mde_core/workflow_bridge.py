@@ -199,7 +199,7 @@ def _notify_rejection(value, outbox, lease, client, *, current=None):
                    for c in current.get('comments') or [] if isinstance(c, dict)):
             lease.renew()
             client.add_comment('mde', alert_id,
-                'ANY.RUN: Request rejected before analysis. ' + value['error'] + '\n' + marker)
+                'ANY.RUN: Request rejected before analysis. ' + value['error'] + '\n\n' + marker)
         value['notified'] = True
         lease.renew()
         outbox.save(value)

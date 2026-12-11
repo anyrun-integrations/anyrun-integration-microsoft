@@ -103,7 +103,7 @@ class CommentEngine:
             description = ', '.join(command['keys'])
         platform = platform or self.client.platform(mde['machineId'])
         options = self.options[platform].copy()
-        return {'state': 'pending', 'text': f"ANY.RUN: Queued — {description}.",
+        return {'state': 'pending', 'text': f"ANY.RUN: Queued\n\nEvidence:\n{description}",
                 'payload': {'job_id': job_id(cid), 'alert_id': mde['id'], 'alert_source': mde['detectionSource'],
                             'machine_os_platform': platform, 'analysis_options': options,
                             'selected_evidence': selected, 'manual_request_id': cid}}
@@ -116,7 +116,7 @@ class CommentEngine:
             if marker in comment['text'] or legacy_marker in comment['text']:
                 return comment['time'] or self.now()
         self.store.assert_owned()
-        response = self.client.add_comment(self.api, portal_alert_id, text + '\n' + marker)
+        response = self.client.add_comment(self.api, portal_alert_id, text + '\n\n' + marker)
         if isinstance(response, dict):
             for raw in response.get('comments') or []:
                 comment = normalize_comment(raw)

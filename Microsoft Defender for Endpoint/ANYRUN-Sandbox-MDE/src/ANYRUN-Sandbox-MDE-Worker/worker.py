@@ -37,19 +37,11 @@ def main(job: func.QueueMessage) -> None:
         thread = threading.Thread(target=_keep_alive, args=(store, payload['job_id'], lease, stop, lease_lost),
                                   name='anyrun-job-heartbeat', daemon=True)
         thread.start()
-        progress_thread = None
-        if payload.get("manual_request_id"):
-            from anyrun_mde_core.progress_comments import ProgressComments
-            reporter = ProgressComments(store, payload["job_id"])
-            progress_thread = threading.Thread(target=reporter.run, args=(stop, lease_lost), daemon=True)
-            progress_thread.start()
         try:
             _run_job(job, store, lease_lost)
         finally:
             stop.set()
             thread.join(timeout=10)
-            if progress_thread is not None:
-                progress_thread.join(timeout=2)
 
 
 def _keep_alive(store, job_id, lease, stop, lease_lost):
