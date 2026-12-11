@@ -37,7 +37,9 @@ ANYRUN https://example.com/file
 ```
 
 The target must be present in that alert's file or URL evidence. Commands from
-all comment authors are accepted automatically and checked once a minute.
+all comment authors are accepted automatically. Comments are checked every minute
+by default. In **Comment** or **Both** mode, set **Comment polling interval
+(minutes)** during deployment to change this interval.
 
 Use `ANYRUN LIST` to see the available objects. You can then select listed items
 with a command such as `ANYRUN F1 U1`. Results appear in the alert comments.
@@ -90,7 +92,8 @@ These settings are required for file collection.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fanyrun-integrations%2Fanyrun-integration-microsoft%2Fmde-comment-trigger%2FMicrosoft%2520Defender%2520for%2520Endpoint%2FANYRUN-Sandbox-MDE%2FFunction%2520App%2FANYRUN-Sandbox-MDE-FA.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Fanyrun-integrations%2Fanyrun-integration-microsoft%2Fmde-comment-trigger%2FMicrosoft%2520Defender%2520for%2520Endpoint%2FANYRUN-Sandbox-MDE%2FFunction%2520App%2FcreateUiDefinition.json)
 
-1. Choose the Azure subscription, resource group, region and launch mode.
+1. Choose the Azure subscription, resource group, region and launch mode. For
+   **Comment** or **Both**, set the comment polling interval in minutes (default: **1**).
 2. Enter the MDE application credentials and ANY.RUN API key. Select analysis
    privacy and the IOC action: **Audit**, **Block** or **Disabled**.
 3. Select **Review + create**, then **Create**.

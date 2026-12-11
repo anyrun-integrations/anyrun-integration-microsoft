@@ -17,7 +17,7 @@
           "type": "Recurrence",
           "recurrence": {
             "frequency": "Minute",
-            "interval": 1
+            "interval": "[parameters('commentPollIntervalMinutes')]"
           },
           "runtimeConfiguration": {
             "concurrency": {

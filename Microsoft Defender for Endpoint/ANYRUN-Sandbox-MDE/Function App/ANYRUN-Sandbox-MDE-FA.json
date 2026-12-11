@@ -125,6 +125,15 @@
       "metadata": {
         "description": "Commands before this UTC timestamp are ignored. Preserve this value on an intentional redeployment if existing commands must remain eligible."
       }
+    },
+    "commentPollIntervalMinutes": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 72000,
+      "metadata": {
+        "description": "Interval in minutes between checks for new alert comment commands. Applies to Comment and Both modes."
+      }
     }
   },
   "variables": {
@@ -1903,7 +1912,7 @@
               "type": "Recurrence",
               "recurrence": {
                 "frequency": "Minute",
-                "interval": 1
+                "interval": "[parameters('commentPollIntervalMinutes')]"
               },
               "runtimeConfiguration": {
                 "concurrency": {

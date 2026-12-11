@@ -97,12 +97,25 @@
             }
           },
           {
+            "name": "commentPollIntervalMinutes",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Comment polling interval (minutes)",
+            "defaultValue": "1",
+            "toolTip": "How often to check alert comments for analysis commands. Enter a whole number of minutes. Default: 1 minute.",
+            "visible": "[or(equals(steps('launch').mode, 'Comment'), equals(steps('launch').mode, 'Both'))]",
+            "constraints": {
+              "required": true,
+              "regex": "^(?:[1-9][0-9]{0,3}|[1-6][0-9]{4}|7[01][0-9]{3}|72000)$",
+              "validationMessage": "Enter a whole number from 1 to 72000 minutes."
+            }
+          },
+          {
             "name": "commands",
             "type": "Microsoft.Common.InfoBox",
             "visible": "[not(equals(steps('launch').mode, 'Automatic'))]",
             "options": {
               "style": "Info",
-              "text": "In a New/InProgress MDE AV/EDR alert add ANYRUN invoice.exe, ANYRUN <full path>, ANYRUN <SHA-256> or ANYRUN <URL>. Only current alert File/Url evidence is accepted. ANYRUN LIST is optional. Polling runs once a minute."
+              "text": "In a New/InProgress MDE AV/EDR alert add ANYRUN invoice.exe, ANYRUN <full path>, ANYRUN <SHA-256> or ANYRUN <URL>. Only current alert File/Url evidence is accepted. ANYRUN LIST is optional."
             }
           },
           {
@@ -350,7 +363,8 @@
       "configureEvidenceLifecyclePolicy": "[steps('storage').lifecycle]",
       "logAnalyticsWorkspaceResourceId": "[if(equals(steps('storage').workspaceMode, 'existing'), steps('storage').workspace.id, '')]",
       "instanceName": "[basics('instanceName')]",
-      "launchMode": "[steps('launch').mode]"
+      "launchMode": "[steps('launch').mode]",
+      "commentPollIntervalMinutes": "[int(if(equals(steps('launch').mode, 'Automatic'), '1', steps('launch').commentPollIntervalMinutes))]"
     }
   }
 }
